@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar Simulator – Control & Acquisition Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js for I-V and P-V curves -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     HEADER / PROJECT TITLE
+═══════════════════════════════════════════════════════════════ -->
+<header class="site-header">
+  <div class="header-left">
+    <div class="logo-mark">
+      <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Sun rays -->
+        <circle cx="24" cy="24" r="8" fill="#FFB800"/>
+        <line x1="24" y1="4"  x2="24" y2="12" stroke="#FFB800" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="24" y1="36" x2="24" y2="44" stroke="#FFB800" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="4"  y1="24" x2="12" y2="24" stroke="#FFB800" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="36" y1="24" x2="44" y2="24" stroke="#FFB800" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="9"  y1="9"  x2="15" y2="15" stroke="#FFB800" stroke-width="2" stroke-linecap="round"/>
+        <line x1="33" y1="33" x2="39" y2="39" stroke="#FFB800" stroke-width="2" stroke-linecap="round"/>
+        <line x1="39" y1="9"  x2="33" y2="15" stroke="#FFB800" stroke-width="2" stroke-linecap="round"/>
+        <line x1="9"  y1="39" x2="15" y2="33" stroke="#FFB800" stroke-width="2" stroke-linecap="round"/>
+        <!-- PV cell below -->
+        <rect x="10" y="38" width="28" height="8" rx="1.5" fill="#1E6FD9" opacity="0.9"/>
+        <line x1="18" y1="38" x2="18" y2="46" stroke="#0A2A5C" stroke-width="1"/>
+        <line x1="26" y1="38" x2="26" y2="46" stroke="#0A2A5C" stroke-width="1"/>
+        <line x1="10" y1="42" x2="38" y2="42" stroke="#0A2A5C" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <span class="header-subtitle">Final Year Project – PFE &nbsp;|&nbsp; Electrical Engineering</span>
+      <h1 class="header-title">Design and Implementation of a Solar Simulator</h1>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="sys-status-block">
+      <div class="status-dot" id="dot-system"></div>
+      <span id="sys-label">SYSTEM READY</span>
+    </div>
+    <div class="clock-block">
+      <span id="live-clock">00:00:00</span>
+      <span id="live-date">Loading…</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TOP STATUS BAR  (Lamp · Sensors · Motor)
+═══════════════════════════════════════════════════════════════ -->
+<section class="status-bar">
+  <div class="status-pill" id="pill-lamp">
+    <span class="pill-icon">💡</span>
+    <span class="pill-label">LAMP</span>
+    <span class="pill-state" id="lamp-state">OFF</span>
+  </div>
+  <div class="status-pill active" id="pill-sensor">
+    <span class="pill-icon">📡</span>
+    <span class="pill-label">SENSORS</span>
+    <span class="pill-state" id="sensor-state">ACTIVE</span>
+  </div>
+  <div class="status-pill" id="pill-motor">
+    <span class="pill-icon">⚙️</span>
+    <span class="pill-label">MOTOR</span>
+    <span class="pill-state" id="motor-state">IDLE</span>
+  </div>
+  <div class="status-pill" id="pill-acq">
+    <span class="pill-icon">📊</span>
+    <span class="pill-label">ACQUISITION</span>
+    <span class="pill-state" id="acq-state">STOPPED</span>
+  </div>
+  <div class="status-pill active" id="pill-serial">
+    <span class="pill-icon">🔌</span>
+    <span class="pill-label">SERIAL PORT</span>
+    <span class="pill-state" id="serial-state">SIMULATED</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MAIN GRID
+═══════════════════════════════════════════════════════════════ -->
+<main class="dashboard-grid">
+
+  <!-- ── COLUMN 1 : Sensor Cards ── -->
+  <div class="col col-sensors">
+
+    <h2 class="col-title"><span class="col-icon">⚡</span> Real-Time Measurements</h2>
+
+    <!-- Irradiance -->
+    <div class="sensor-card" id="card-irr">
+      <div class="card-header">
+        <span class="card-label">Irradiance</span>
+        <span class="card-unit">W/m²</span>
+      </div>
+      <div class="card-value-row">
+        <span class="card-value" id="val-irr">---</span>
+        <div class="mini-bar-wrap"><div class="mini-bar" id="bar-irr"></div></div>
+      </div>
+      <div class="card-meta">
+        <span>MIN <b id="min-irr">--</b></span>
+        <span>MAX <b id="max-irr">--</b></span>
+        <span>AVG <b id="avg-irr">--</b></span>
+      </div>
+      <div class="card-tag">☀️ AM1.5G Reference: 1000 W/m²</div>
+    </div>
+
+    <!-- Temperature -->
+    <div class="sensor-card" id="card-temp">
+      <div class="card-header">
+        <span class="card-label">Cell Temperature</span>
+        <span class="card-unit">°C</span>
+      </div>
+      <div class="card-value-row">
+        <span class="card-value" id="val-temp">---</span>
+        <div class="mini-bar-wrap"><div class="mini-bar" id="bar-temp"></div></div>
+      </div>
+      <div class="card-meta">
+        <span>MIN <b id="min-temp">--</b></span>
+        <span>MAX <b id="max-temp">--</b></span>
+        <span>AVG <b id="avg-temp">--</b></span>
+      </div>
+      <div class="card-tag">🌡️ STC Reference: 25 °C</div>
+    </div>
+
+    <!-- Voltage -->
+    <div class="sensor-card" id="card-volt">
+      <div class="card-header">
+        <span class="card-label">Output Voltage</span>
+        <span class="card-unit">V</span>
+      </div>
+      <div class="card-value-row">
+        <span class="card-value" id="val-volt">---</span>
+        <div class="mini-bar-wrap"><div class="mini-bar" id="bar-volt"></div></div>
+      </div>
+      <div class="card-meta">
+        <span>Voc <b id="val-voc">--</b> V</span>
+        <span>Vmpp <b id="val-vmpp">--</b> V</span>
+      </div>
+      <div class="card-tag">🔋 Open-circuit / MPP tracking</div>
+    </div>
+
+    <!-- Current -->
+    <div class="sensor-card" id="card-curr">
+      <div class="card-header">
+        <span class="card-label">Output Current</span>
+        <span class="card-unit">mA</span>
+      </div>
+      <div class="card-value-row">
+        <span class="card-value" id="val-curr">---</span>
+        <div class="mini-bar-wrap"><div class="mini-bar" id="bar-curr"></div></div>
+      </div>
+      <div class="card-meta">
+        <span>Isc <b id="val-isc">--</b> mA</span>
+        <span>Impp <b id="val-impp">--</b> mA</span>
+      </div>
+      <div class="card-tag">⚡ Short-circuit / MPP tracking</div>
+    </div>
+
+    <!-- Power -->
+    <div class="sensor-card highlight-card" id="card-pwr">
+      <div class="card-header">
+        <span class="card-label">Output Power</span>
+        <span class="card-unit">mW</span>
+      </div>
+      <div class="card-value-row">
+        <span class="card-value" id="val-pwr">---</span>
+      </div>
+      <div class="card-meta">
+        <span>Pmax <b id="val-pmax">--</b> mW</span>
+        <span>FF <b id="val-ff">--</b></span>
+        <span>η <b id="val-eta">--</b> %</span>
+      </div>
+      <div class="card-tag">🏆 Max Power Point parameters</div>
+    </div>
+
+  </div><!-- /col-sensors -->
+
+
+  <!-- ── COLUMN 2 : Charts ── -->
+  <div class="col col-charts">
+
+    <h2 class="col-title"><span class="col-icon">📈</span> Characteristic Curves</h2>
+
+    <div class="chart-card" id="iv-chart-card">
+      <div class="chart-header">
+        <span class="chart-title">I–V Characteristic Curve</span>
+        <span class="chart-badge">Current vs Voltage</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="ivChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card" id="pv-chart-card">
+      <div class="chart-header">
+        <span class="chart-title">P–V Characteristic Curve</span>
+        <span class="chart-badge">Power vs Voltage</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="pvChart"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /col-charts -->
+
+
+  <!-- ── COLUMN 3 : Controls + Log ── -->
+  <div class="col col-controls">
+
+    <h2 class="col-title"><span class="col-icon">🎛️</span> Simulator Control</h2>
+
+    <!-- Distance / Actuator -->
+    <div class="control-card">
+      <div class="ctrl-label">Lamp–to–Cell Distance</div>
+      <div class="distance-display">
+        <span id="val-dist">30</span>
+        <span class="dist-unit">cm</span>
+      </div>
+      <div class="distance-visual">
+        <div class="dv-lamp">💡</div>
+        <div class="dv-track">
+          <div class="dv-beam" id="dv-beam"></div>
+          <div class="dv-slider" id="dv-slider"></div>
+        </div>
+        <div class="dv-cell">🔲</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-move" id="btn-closer" title="Move lamp closer">
+          ▲ Closer
+        </button>
+        <button class="btn btn-move" id="btn-farther" title="Move lamp farther">
+          ▼ Farther
+        </button>
+      </div>
+      <div class="range-wrap">
+        <label>Step size</label>
+        <input type="range" id="step-range" min="1" max="10" value="2" />
+        <span id="step-label">2 cm</span>
+      </div>
+      <div class="motor-status-row">
+        <span class="motor-led" id="motor-led"></span>
+        <span id="motor-txt">Motor idle</span>
+      </div>
+    </div>
+
+    <!-- Acquisition Controls -->
+    <div class="control-card">
+      <div class="ctrl-label">Data Acquisition</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-start">▶ Start</button>
+        <button class="btn btn-danger"  id="btn-stop"  disabled>■ Stop</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-sweep" id="btn-sweep">🔄 Run I–V Sweep</button>
+      </div>
+      <div class="acq-info">
+        <span>Samples: <b id="sample-count">0</b></span>
+        <span>Rate: <b id="sample-rate">1 Hz</b></span>
+        <span>Elapsed: <b id="elapsed">00:00</b></span>
+      </div>
+      <div class="rate-wrap">
+        <label>Sample Rate</label>
+        <select id="rate-select">
+          <option value="1000">1 Hz</option>
+          <option value="500">2 Hz</option>
+          <option value="250">4 Hz</option>
+          <option value="100">10 Hz</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="control-card">
+      <div class="ctrl-label">Data Export</div>
+      <div class="btn-row">
+        <button class="btn btn-export" id="btn-export-csv">⬇ Export CSV</button>
+        <button class="btn btn-export" id="btn-export-json">⬇ Export JSON</button>
+      </div>
+      <button class="btn btn-clear" id="btn-clear">🗑 Clear Log</button>
+    </div>
+
+    <!-- Data Log Table -->
+    <div class="log-card">
+      <div class="log-header">
+        <span class="ctrl-label" style="margin:0">📋 Data Log</span>
+        <span id="log-count">0 entries</span>
+      </div>
+      <div class="log-table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>G (W/m²)</th>
+              <th>T (°C)</th>
+              <th>V (V)</th>
+              <th>I (mA)</th>
+              <th>P (mW)</th>
+              <th>d (cm)</th>
+            </tr>
+          </thead>
+          <tbody id="log-body">
+            <tr class="log-empty"><td colspan="8">No data yet. Press Start to begin acquisition.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /col-controls -->
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════════════════ -->
+<footer class="site-footer">
+  <span>Solar Simulator Dashboard &nbsp;·&nbsp; PFE – Electrical Engineering &nbsp;·&nbsp; v1.0</span>
+  <span class="footer-note">⚠️ Simulated data mode — replace sensor reads in <code>script.js → readSensors()</code> for live hardware</span>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
